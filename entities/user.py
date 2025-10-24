@@ -1,5 +1,6 @@
-from typing import List
-
+from typing import List;
+from entities.post import Post;
+from datetime import date
 
 class Usuario:
     def __init__(self, id: int, nombre: str, apellido: str, email: str, 
@@ -14,6 +15,10 @@ class Usuario:
         self.provincia = provincia
         self.localidad = localidad
         self.gustos_musicales = gustos_musicales if gustos_musicales is not None else []
+        self.amigos = []
+        self.solicitudes_entrantes = []
+        self.solicitudes_salientes = []
+        self.amigos_falsos = []
     
     def agregar_gustos(self, gustos: List[str]):
         for gusto in gustos:
@@ -26,3 +31,13 @@ class Usuario:
     
     def __str__(self):
         return f"{self.nombre} {self.apellido} ({self.email})"
+    
+    def posteosEnElDia(self):
+        res = []
+        for post in self.posts:
+            if post.fecha == date.today():
+                res.append(post)
+        return len(res) 
+    
+    def agregarPost(self,post):
+        self.posts.append(post)

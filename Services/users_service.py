@@ -1,11 +1,13 @@
 from repositories.users_repository import UsersRepository
 from entities.user import Usuario
 from fastapi import HTTPException
+from Services.user_stats_service import userStats
+from Services.user_posts_service import userPosts
 
 _repo = UsersRepository()
+stats = userStats()
 
 class UsersService:
-
     def crear_usuario(self, data):
 
         # Verificar si el email ya existe
@@ -88,3 +90,75 @@ class UsersService:
         usuario = self.obtener_usuario(id)
         
         return usuario.gustos_musicales
+    
+    def contarUsuarioPorGusto(self, gusto):
+        return userStats.cantidadUsuariosPorGustoMusical(_repo._usuarios, gusto)
+    
+    def contarUsuarioPorProvincia(self, jijo):
+        return userStats.cantidadUsuariosPorProvincia(_repo._usuarios, jijo)
+    
+    def contarUsuarioPorLocalidad(self, jijo):
+        return userStats.cantidadUsuariosPorLocalidad(_repo._usuarios, jijo)
+    
+    def contarUsuarioPorEdad(self, jijo):
+        return userStats.cantidadUsuariosPorEdad(_repo._usuarios, jijo)
+    
+    def enviarSolicitud(self, idE, idR):
+        usuarioE = _repo.obtener(idE)
+        usuarioR = _repo.obtener(idR)
+        usuarioE.solicitudes_salientes.append(idR)
+        usuarioR.solicitudes_entrantes.append(idE)
+
+    def aceptarSolicitud(self, idE, idR):
+        usuarioE = _repo.obtener(idE)
+        usuarioR = _repo.obtener(idR)
+        print(usuarioE)
+        print(usuarioR)
+        if idE in usuarioR.solicitudes_entrantes:
+            usuarioR.solicitudes_entrantes.pop(usuarioR.solicitudes_entrantes.index(idE))
+            usuarioE.solicitudes_salientes.pop(usuarioE.solicitudes_salientes.index(idR))
+            usuarioR.amigos.append(idE)
+            usuarioE.amigos.append(idR)
+
+    def rechazarSolicitud(self, idE, idR):
+        usuarioE = _repo.obtener(idE)
+        usuarioR = _repo.obtener(idR)
+        if idE in usuarioR.solicitudes_entrantes:
+            usuarioR.solicitudes_entrantes.pop(usuarioR.solicitudes_entrantes.index(idE))
+            usuarioE.solicitudes_salientes.pop(usuarioE.solicitudes_salientes.index(idR))
+            usuarioR.amigos_falsos.append(idE)
+            usuarioE.amigos_falsos.append(idR)
+            
+    def listaAmigos(self, id):
+        return _repo.obtener(id).amigos
+    
+    def solicitudesEnviadas(self, id):
+        return _repo.obtener(id).solicitudes_salientes
+    
+    def solicitudesRecibidas(self, id):
+        return _repo.obtener(id).solicitudes_entrantes
+    
+    def listaFalsosAmigos(self, id):
+        return _repo.obtener(id).amigos_falsos
+    
+    def rechazados(self,umbral):
+        res = []
+        for usuario in _repo._usuarios:
+            if len(_repo.obtener(usuario).amigos_falsos) > umbral:
+              res.append({"id" : usuario, "rechazos" : len(_repo.obtener(usuario).amigos_falsos)})
+        return res  
+
+    def spammers(self, umbral):
+        res = []
+        for usuario in _repo._usuarios:
+            if len(_repo.obtener(usuario).solicitudes_salientes) >= 1:
+                res.append({"id" : usuario, "solicitudes_enviadas" : len(_repo.obtener(usuario).solicitudes_salientes)})
+        return res
+
+    def callados(self, umbral):
+        res = []
+        for usuario in _repo._usuarios:
+            if len(_repo.obtener(usuario).amigos) < umbral:
+                res.append({"id" : usuario})
+        return res
+
